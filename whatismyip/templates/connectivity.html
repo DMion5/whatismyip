@@ -9,84 +9,119 @@
 {% block twitter_description %}Test whether your device can reach selected UB and internet resources from your current connection.{% endblock %}
 
 {% block content %}
-<div class="row mt-3 mb-1">
-  <div class="col">
-    <h1 class="site-page-heading">Connectivity Tests</h1>
-    <p class="site-page-subheading">Tests whether your browser can reach configured UB and internet endpoints from your current connection. Tests run automatically when the page loads — no action needed. Use Run Again to retest at any time.</p>
-  </div>
-</div>
+<div class="conn-page">
+  <header class="conn-heading">
+    <h1>Connectivity tests</h1>
+    <p>See which UB and internet services your browser can reach.</p>
+  </header>
 
-<div class="row mb-3 mt-2">
-  <div class="col d-flex justify-content-end">
-    <button class="btn btn-primary" id="conn-rerun-btn" onclick="runAllTests()">
-      <i class="fa-solid fa-rotate-right me-1" aria-hidden="true"></i>Run Again
+  {% if connectivity_targets %}
+  <div class="conn-overview">
+    <span class="conn-overview-icon" aria-hidden="true"><i class="fa-solid fa-signal" id="conn-summary-icon"></i></span>
+    <div>
+      <p class="conn-summary-title" id="conn-summary-title" role="status">Checking your connection…</p>
+      <p class="conn-summary-note">
+        <span id="conn-summary-note">Tests run automatically from this browser.</span>
+        <span id="conn-summary-outages" hidden><a href="#conn-outages-heading">Check outage reports</a> to see if others are affected.</span>
+      </p>
+    </div>
+    <button class="btn btn-primary conn-rerun" id="conn-rerun-btn" type="button" aria-disabled="true">
+      <i class="fa-solid fa-rotate-right me-1" aria-hidden="true"></i>Run again
     </button>
   </div>
-</div>
+  {% endif %}
 
-<div class="row g-3 mb-4">
-  {% if connectivity_targets %}
-    {% for target in connectivity_targets %}
-    <div class="col-md-6 col-lg-4">
-      <div class="card shadow h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start gap-2">
-            <h3 class="h6 card-title mb-1">
-              {% if target.type == 'self' %}
-                <i class="fa-solid fa-bullseye text-info me-2" aria-hidden="true"></i>
-              {% elif target.type == 'campus' %}
-                <i class="fa-solid fa-building text-primary me-2" aria-hidden="true"></i>
+  <div class="conn-layout">
+    <section class="conn-results" aria-labelledby="conn-results-heading">
+      <h2 id="conn-results-heading">Test results</h2>
+      {% if connectivity_targets %}
+      <ul class="conn-result-list" role="list">
+        {% for target in connectivity_targets %}
+        <li class="conn-result">
+          <span class="conn-result-icon" aria-hidden="true">
+            {% if target.type == 'self' %}
+              <i class="fa-solid fa-bullseye"></i>
+            {% elif target.type == 'campus' %}
+              <i class="fa-solid fa-building"></i>
+            {% else %}
+              <i class="fa-solid fa-globe"></i>
+            {% endif %}
+          </span>
+          <div class="conn-result-copy">
+            <h3>
+              {% if target.url is string and (target.url | lower).startswith(('https://', 'http://')) %}
+              <a href="{{ target.url }}" target="_blank" rel="noopener noreferrer">{{ target.name }}<span class="visually-hidden"> (opens in a new tab)</span></a>
               {% else %}
-                <i class="fa-solid fa-globe text-secondary me-2" aria-hidden="true"></i>
-              {% endif %}
               {{ target.name }}
+              {% endif %}
             </h3>
-            <div id="conn-status-{{ loop.index0 }}" class="conn-status small text-muted text-nowrap" aria-live="polite" aria-atomic="true">
-              <i class="fa-regular fa-clock me-1" aria-hidden="true"></i>Ready
-            </div>
+            {% if target.description and target.description != target.name %}
+            <p>{{ target.description }}</p>
+            {% endif %}
           </div>
-          {% if target.description %}<p class="text-muted small mb-1">{{ target.description }}</p>{% endif %}
-          <div class="text-muted" style="font-size:0.72rem; overflow-wrap:anywhere;">{{ target.url }}</div>
+          <div id="conn-status-{{ loop.index0 }}" class="conn-result-status">
+            <span class="conn-badge-neutral"><i class="fa-regular fa-clock" aria-hidden="true"></i>Waiting</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="conn-results-empty">No connectivity tests are configured.</p>
+      {% endif %}
+    </section>
+
+    <aside class="conn-sidebar" aria-label="Outage resources">
+      <section class="conn-outages" aria-labelledby="conn-outages-heading">
+        <h2 id="conn-outages-heading" tabindex="-1">Check for outages</h2>
+        <p>See if others are having the same problem.</p>
+        <div class="conn-outage-links">
+          <a class="conn-outage-link" href="https://www.buffalo.edu/ubit/news/alerts.html" target="_blank" rel="noopener noreferrer">
+            <span class="conn-outage-icon" aria-hidden="true"><i class="fa-solid fa-bell"></i></span>
+            <span class="conn-outage-copy">
+              <span class="conn-outage-name">UBIT Alerts</span>
+              <span class="conn-outage-description">Official notices for UB outages and maintenance.</span>
+              <span class="visually-hidden"> (opens in a new tab)</span>
+            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square conn-outage-external" aria-hidden="true"></i>
+          </a>
+          <a class="conn-outage-link" href="https://downdetector.com/" target="_blank" rel="noopener noreferrer">
+            <span class="conn-outage-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+            <span class="conn-outage-copy">
+              <span class="conn-outage-name">Downdetector</span>
+              <span class="conn-outage-description">User reports about internet providers, apps and websites.</span>
+              <span class="visually-hidden"> (opens in a new tab)</span>
+            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square conn-outage-external" aria-hidden="true"></i>
+          </a>
         </div>
-      </div>
+      </section>
+
+      {% if status_page_url %}
+      <section class="conn-feed" id="sp-row" aria-labelledby="sp-heading" aria-live="polite" hidden>
+        <h2 id="sp-heading">UBIT System Status</h2>
+        <div id="sp-overall" class="small"></div>
+        <div id="sp-incidents"></div>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+
+  {% if connectivity_targets %}
+  <details class="conn-method">
+    <summary>How to read these results</summary>
+    <div class="conn-method-copy">
+      <p><strong>Reachable</strong> means your browser completed a request to the test address. A reachable site can still have sign-in problems or a partial outage.</p>
+      <p><strong>Timed out</strong> or <strong>Unreachable</strong> can happen because of your connection, browser settings, or the service itself.</p>
+      <h2>Test addresses</h2>
+      <ul>
+        {% for target in connectivity_targets %}
+        <li>{{ target.name }}: <code>{{ target.url }}</code></li>
+        {% endfor %}
+      </ul>
     </div>
-    {% endfor %}
-  {% else %}
-    <div class="col">
-      <div class="card shadow card-body text-muted">
-        <p class="mb-0">No connectivity targets are configured. Add <code>[[connectivity.targets]]</code> entries to <code>data/config.toml</code> to enable this page.</p>
-      </div>
-    </div>
+  </details>
   {% endif %}
 </div>
-
-<div class="row mb-4">
-  <div class="col">
-    <p class="text-muted small mb-2">
-      <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
-      Tests use browser <code>fetch</code> requests in <code>no-cors</code> mode. A <strong>reachable</strong> result means the browser completed a network request; it does not verify page content, authentication or overall service health.
-    </p>
-    <p class="text-muted small mb-0">Browser extensions, captive portals, filtering products and local security settings can affect results. Check <a href="https://www.buffalo.edu/ubit/news/alerts.html">UBIT Alerts</a> before reporting a suspected outage.</p>
-  </div>
-</div>
-
-{% if status_page_url %}
-<div class="row mt-2 mb-3" id="sp-row" style="display:none;" aria-live="polite">
-  <div class="col">
-    <div class="card shadow">
-      <div class="card-body py-2 px-3">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-          <span class="small fw-semibold">
-            <i class="fa-solid fa-server text-secondary me-1" aria-hidden="true"></i>UBIT System Status
-          </span>
-          <span id="sp-overall" class="small"></span>
-        </div>
-        <div id="sp-incidents" class="mt-1"></div>
-      </div>
-    </div>
-  </div>
-</div>
-{% endif %}
 {% endblock %}
 
 {% block javascript %}
@@ -162,7 +197,7 @@
         document.getElementById('sp-incidents').innerHTML = html;
       }
 
-      document.getElementById('sp-row').style.display = '';
+      document.getElementById('sp-row').hidden = false;
     } catch (_) {
       // Silently skip the status section if the fetch fails (CORS, network, etc.)
     }
@@ -175,45 +210,76 @@
 <script>
 (function () {
   var targets = JSON.parse(document.getElementById('conn-targets').textContent);
+  if (!targets.length) return;
 
-  function setStatus(idx, html) {
-    var el = document.getElementById('conn-status-' + idx);
-    if (el) el.innerHTML = html;
+  var button = document.getElementById('conn-rerun-btn');
+  var summaryTitle = document.getElementById('conn-summary-title');
+  var summaryNote = document.getElementById('conn-summary-note');
+  var summaryOutages = document.getElementById('conn-summary-outages');
+  var summaryIcon = document.getElementById('conn-summary-icon');
+  var running = false;
+
+  function setStatus(idx, tone, icon, label, time) {
+    document.getElementById('conn-status-' + idx).innerHTML =
+      '<span class="conn-badge-' + tone + '">' +
+      '<i class="fa-solid ' + icon + '" aria-hidden="true"></i>' + label + '</span>' +
+      (time === undefined ? '' : '<span class="conn-result-time">' + time + ' ms</span>');
   }
 
   async function runTest(target, idx) {
-    setStatus(idx, '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i>Testing…');
+    setStatus(idx, 'neutral', 'fa-spinner fa-spin', 'Testing…');
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 8000);
     var t0 = performance.now();
 
     try {
       await fetch(target.url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
-      clearTimeout(timer);
-      var ms = Math.round(performance.now() - t0);
-      setStatus(idx,
-        '<span class="conn-badge-success">' +
-        '<i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>Reachable</span>' +
-        '<span class="text-muted ms-1"> — ' + ms + ' ms</span>'
-      );
+      setStatus(idx, 'success', 'fa-circle-check', 'Reachable', Math.round(performance.now() - t0));
+      return true;
     } catch (e) {
-      clearTimeout(timer);
       if (e.name === 'AbortError') {
-        setStatus(idx,
-          '<span class="conn-badge-warning">' +
-          '<i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Timed out</span>'
-        );
+        setStatus(idx, 'warning', 'fa-triangle-exclamation', 'Timed out');
       } else {
-        setStatus(idx,
-          '<span class="conn-badge-danger">' +
-          '<i class="fa-solid fa-circle-xmark me-1" aria-hidden="true"></i>Unreachable</span>'
-        );
+        setStatus(idx, 'danger', 'fa-circle-xmark', 'Unreachable');
       }
+      return false;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  window.runAllTests = function () { targets.forEach(function (t, i) { runTest(t, i); }); };
-  document.addEventListener('DOMContentLoaded', window.runAllTests);
+  async function runAllTests() {
+    if (running) return;
+    running = true;
+    button.setAttribute('aria-disabled', 'true');
+    summaryIcon.className = 'fa-solid fa-signal';
+    summaryTitle.textContent = 'Checking your connection…';
+    summaryOutages.hidden = true;
+    summaryNote.textContent = 'This usually takes a few seconds.';
+
+    try {
+      var results = await Promise.all(targets.map(runTest));
+      var reachable = results.filter(Boolean).length;
+      var allReachable = reachable === targets.length;
+      summaryIcon.className = allReachable ? 'fa-solid fa-check' : 'fa-solid fa-circle-exclamation';
+      summaryTitle.textContent = reachable + ' of ' + targets.length +
+        (targets.length === 1 ? ' site reachable' : ' sites reachable');
+      if (allReachable) {
+        summaryNote.textContent = 'If a service still isn’t working, check for a reported outage.';
+      } else if (reachable === 0) {
+        summaryNote.textContent = 'Check your connection, then try again.';
+      } else {
+        summaryNote.textContent = '';
+        summaryOutages.hidden = false;
+      }
+    } finally {
+      running = false;
+      button.removeAttribute('aria-disabled');
+    }
+  }
+
+  button.addEventListener('click', runAllTests);
+  document.addEventListener('DOMContentLoaded', runAllTests);
 }());
 </script>
 {% endblock %}

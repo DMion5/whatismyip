@@ -23,6 +23,8 @@ class Config:  # pylint: disable=too-few-public-methods
     IPV4_SERVER_URL = "http://127.0.0.1:5000"
     # Leave empty to disable dual-stack IPv6 detection (appropriate for local dev)
     IPV6_SERVER_URL = ""
+    # Extra browser origins permitted to read /hostinfo; defaults to MyIP only.
+    HOSTINFO_ALLOWED_ORIGINS = []
 
     # Infoblox data
     IB_SERVER = "http://127.0.0.1"

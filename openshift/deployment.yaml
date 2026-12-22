@@ -58,6 +58,8 @@ spec:
               value: 'https://ipv4.whatismyip.yourinstitution.edu'  # CHANGEME
             - name: FLASK_IPV6_SERVER_URL
               value: 'https://ipv6.whatismyip.yourinstitution.edu'  # CHANGEME; set to '' to disable IPv6
+            - name: FLASK_HOSTINFO_ALLOWED_ORIGINS
+              value: '[]'  # Optional JSON array of exact HTTPS origins for /hostinfo
 
             # ── Required secret ──────────────────────────────────────────────────────
             - name: FLASK_SECRET_KEY

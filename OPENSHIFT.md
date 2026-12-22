@@ -114,6 +114,7 @@ Once the initial build completes, apply the deployment template from this reposi
 # Edit openshift/deployment.yaml first:
 #   - Replace CHANGEME (namespace) with your project name
 #   - Set FLASK_SERVER_URL, FLASK_IPV4_SERVER_URL, FLASK_IPV6_SERVER_URL
+#   - Optionally set FLASK_HOSTINFO_ALLOWED_ORIGINS for approved browser clients
 #   - Optionally remove integrations you aren't using
 
 oc apply -f openshift/deployment.yaml
@@ -172,6 +173,30 @@ command exits.
 ---
 
 ## Configuration
+
+### Allow additional browser origins for `/hostinfo`
+
+The optional `FLASK_HOSTINFO_ALLOWED_ORIGINS` deployment environment variable is a JSON array of exact HTTPS origins. The default `[]` keeps access for MyIP's configured primary, IPv4 and IPv6 origins. Each additional origin contains only the scheme, hostname and optional port. Wildcards, paths (including a trailing slash), user information, query strings and fragments are invalid. Invalid configuration prevents the app from starting. CORS permits approved origins to read `GET /hostinfo` without credentials.
+
+To enable an integration such as Prism after deploying this version in `ncs-dev`, replace the example origin with the application's development origin and configure the development deployment:
+
+```bash
+oc -n ncs-dev set env deployment/whatismyip \
+  FLASK_HOSTINFO_ALLOWED_ORIGINS='["https://prism-dev.example.edu"]'
+oc -n ncs-dev rollout status deployment/whatismyip
+```
+
+Verify CORS using the development MyIP route and a synthetic response. Replace both example hostnames with the development hostnames:
+
+```bash
+curl -sS -D - -o /dev/null \
+  -H 'Origin: https://prism-dev.example.edu' \
+  'https://myip-dev.example.edu/hostinfo?simulate=oncampus'
+```
+
+The response should contain `Access-Control-Allow-Origin` with the configured Prism origin. Repeat the request with an unlisted origin, such as `https://unapproved.example.edu`, and verify that the header is absent.
+
+### Site configuration
 
 Campus network ranges and site details live in `data/config.toml` on the PVC. Edit it and restart the deployment to apply changes.
 

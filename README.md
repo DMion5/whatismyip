@@ -194,6 +194,7 @@ Key variables:
 | `FLASK_SERVER_URL`                                   | Primary public URL                                  |
 | `FLASK_IPV4_SERVER_URL`                              | IPv4-only hostname for dual-stack detection         |
 | `FLASK_IPV6_SERVER_URL`                              | IPv6-only hostname for dual-stack detection         |
+| `FLASK_HOSTINFO_ALLOWED_ORIGINS`                     | Additional `/hostinfo` origins (JSON array, `[]`)   |
 | `FLASK_IB_SERVER`                                    | Infoblox IPAM hostname                              |
 | `FLASK_IB_USERNAME` / `FLASK_IB_PASSWORD`            | Infoblox API credentials                            |
 | `FLASK_XMC_SERVER`                                   | Extreme Networks XMC hostname                       |
@@ -205,6 +206,8 @@ Key variables:
 | `FLASK_METRICS_USERNAME` / `FLASK_METRICS_PASSWORD`  | Basic auth for `/metrics` (leave blank for public)  |
 
 Flask picks up all `FLASK_`-prefixed variables automatically via `app.config.from_prefixed_env()`.
+
+MyIP's configured primary, IPv4 and IPv6 origins are allowed to read `/hostinfo`. `FLASK_HOSTINFO_ALLOWED_ORIGINS` extends that allowlist with exact HTTPS origins, such as `["https://prism-dev.example.edu"]`. See [the OpenShift configuration guide](OPENSHIFT.md#allow-additional-browser-origins-for-hostinfo) for deployment and verification.
 
 ### `data/config.toml`
 

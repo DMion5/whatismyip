@@ -1,6 +1,8 @@
 """Check Your Internet Connection — Flask application factory."""
 
 import os
+import re
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from flask import Flask, abort
@@ -14,6 +16,42 @@ __version__ = "1.11.5"
 
 _APP_ROOT = os.path.join(os.path.dirname(__file__), "..")
 load_dotenv(os.path.join(_APP_ROOT, ".env"))
+
+
+_HOST_LABEL = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+_HTTPS_ORIGIN = re.compile(
+    rf"https://(?:{_HOST_LABEL}(?:\.{_HOST_LABEL})*|\[[0-9a-fA-F:.]+\])(?::[0-9]{{1,5}})?"
+)
+
+
+def _hostinfo_origins(app: Flask) -> list:
+    """Keep the split-stack origins and allow explicitly configured HTTPS clients."""
+    origins = [
+        app.config["SERVER_URL"],
+        app.config["IPV4_SERVER_URL"],
+        app.config["IPV6_SERVER_URL"],
+    ]
+    extra_origins = app.config["HOSTINFO_ALLOWED_ORIGINS"]
+    invalid = "HOSTINFO_ALLOWED_ORIGINS must be a JSON array of exact HTTPS origins."
+    if not isinstance(extra_origins, list):
+        raise ValueError(invalid)
+    for origin in extra_origins:
+        if (
+            not isinstance(origin, str)
+            or len(origin) > 300
+            or not _HTTPS_ORIGIN.fullmatch(origin)
+        ):
+            raise ValueError(invalid)
+        try:
+            parsed = urlsplit(origin)
+            if len(parsed.hostname) > 253 or parsed.port == 0:
+                raise ValueError
+        except ValueError:
+            raise ValueError(invalid) from None
+        # Flask-CORS interprets some strings as patterns, including bracketed IPv6
+        # addresses. Match only this complete origin, with all characters escaped.
+        origins.append(re.compile(r"\A" + re.escape(origin) + r"\Z", re.IGNORECASE))
+    return origins
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -33,11 +71,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         app,
         resources={
             "/hostinfo": {
-                "origins": [
-                    app.config["SERVER_URL"],
-                    app.config["IPV4_SERVER_URL"],
-                    app.config["IPV6_SERVER_URL"],
-                ]
+                "origins": _hostinfo_origins(app),
+                "methods": ["GET"],
+                "supports_credentials": False,
+                "vary_header": True,
             }
         },
     )
